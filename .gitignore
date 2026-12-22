@@ -1,0 +1,10 @@
+# generated or downloaded
+data/
+fonts/
+checkpoints/
+*.pt
+
+# environment
+.venv/
+__pycache__/
+.ipynb_checkpoints/
