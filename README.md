@@ -105,37 +105,38 @@ The notebook downloads the fonts, generates the data, trains both models and sav
 - **Per-script**: five separate models, each trained on 30,000 images of one script.
 - **Unified**: one model trained on all 150,000 images. It is not told which script an image is in.
 
-All models have 3,668,938 parameters, share one 202-token vocabulary and train for 15 epochs. Words are random syllables only, moved between scripts using the parallel layout of the Unicode blocks. Noto Sans and Noto Serif are used for training, and the matching Hind-family font is held out. Each test set has 2,000 images, and no test word appears in training.
+All models have 3,668,938 parameters and share one 202-token vocabulary. Words are random syllables only, moved between scripts using the parallel layout of the Unicode blocks. Noto Sans and Noto Serif are used for training, and the matching Hind-family font is held out. Each test set has 2,000 images, and no test word appears in training.
 
 ![Samples per script](images/ms_sample_grid.png)
 
 ### Unified vs per-script
 
-CER (lower is better):
+One epoch of the unified model has 5× more images, so with equal epochs it also gets 5× more updates. The per-script models were therefore trained twice: for the same number of **epochs** as the unified model (15 epochs, 3,510 updates) and for the same number of **updates** (75 epochs, 17,550 updates; the unified model gets 17,565). Everything else is the same.
 
-| Script | Seen fonts: per-script | Seen fonts: unified | Unseen font: per-script | Unseen font: unified |
-|---|---|---|---|---|
-| Devanagari | 8.12% | **1.68%** | 32.99% | **10.59%** |
-| Bengali | 8.96% | **2.89%** | 46.88% | **32.10%** |
-| Telugu | 10.80% | **2.05%** | 37.78% | **25.12%** |
-| Tamil | 9.61% | **1.82%** | 26.07% | **15.26%** |
-| Gujarati | 6.97% | **1.82%** | 25.50% | **13.23%** |
-| Average | 8.89% | **2.05%** | 33.84% | **19.26%** |
+| Script | Model | Seen CER | Seen word acc | Unseen CER | Unseen word acc |
+|---|---|---|---|---|---|
+| Devanagari | per-script, 15 epochs | 8.12% | 73.90% | 32.99% | 22.85% |
+| Devanagari | per-script, 75 epochs | **0.87%** | **97.40%** | 13.21% | 56.75% |
+| Devanagari | unified, 15 epochs | 1.68% | 94.80% | **10.59%** | **63.40%** |
+| Bengali | per-script, 15 epochs | 8.96% | 72.55% | 46.88% | 10.25% |
+| Bengali | per-script, 75 epochs | **1.09%** | **96.45%** | **28.41%** | **29.10%** |
+| Bengali | unified, 15 epochs | 2.89% | 90.50% | 32.10% | 26.05% |
+| Telugu | per-script, 15 epochs | 10.80% | 61.45% | 37.78% | 18.30% |
+| Telugu | per-script, 75 epochs | **0.55%** | **97.20%** | **20.16%** | **42.70%** |
+| Telugu | unified, 15 epochs | 2.05% | 89.85% | 25.12% | 34.10% |
+| Tamil | per-script, 15 epochs | 9.61% | 73.30% | 26.07% | 32.85% |
+| Tamil | per-script, 75 epochs | **0.23%** | **99.15%** | **11.04%** | **59.10%** |
+| Tamil | unified, 15 epochs | 1.82% | 94.85% | 15.26% | 47.70% |
+| Gujarati | per-script, 15 epochs | 6.97% | 75.20% | 25.50% | 30.20% |
+| Gujarati | per-script, 75 epochs | **0.78%** | **97.50%** | 13.56% | 50.65% |
+| Gujarati | unified, 15 epochs | 1.82% | 94.65% | **13.23%** | **50.95%** |
+| Average | per-script, 15 epochs | 8.89% | 71.28% | 33.84% | 22.89% |
+| Average | per-script, 75 epochs | **0.70%** | **97.54%** | **17.28%** | **47.66%** |
+| Average | unified, 15 epochs | 2.05% | 92.93% | 19.26% | 44.44% |
 
-Word accuracy (higher is better):
+![CER at equal epochs and equal updates](images/ms_equal_updates.png)
 
-| Script | Seen fonts: per-script | Seen fonts: unified | Unseen font: per-script | Unseen font: unified |
-|---|---|---|---|---|
-| Devanagari | 73.90% | **94.80%** | 22.85% | **63.40%** |
-| Bengali | 72.55% | **90.50%** | 10.25% | **26.05%** |
-| Telugu | 61.45% | **89.85%** | 18.30% | **34.10%** |
-| Tamil | 73.30% | **94.85%** | 32.85% | **47.70%** |
-| Gujarati | 75.20% | **94.65%** | 30.20% | **50.95%** |
-| Average | 71.28% | **92.93%** | 22.89% | **44.44%** |
-
-Training took 2.0–2.6 minutes per per-script model (11.0 in total) and 10.5 minutes for the unified model.
-
-![CER by script](images/ms_cer_by_script.png)
+Training took 11.0 minutes for all five per-script models at 15 epochs, 48.0 minutes at 75 epochs, and 10.5 minutes for the unified model.
 
 ### Low-data experiment: 3,000 Telugu images
 
@@ -145,17 +146,17 @@ Tested on Telugu. The unified model still sees the full 30,000 images of the oth
 |---|---|---|---|---|---|
 | Per-script, 15 epochs | 345 | 92.30% | 0.00% | 94.15% | 0.00% |
 | Per-script, 150 epochs | 3,450 | 51.57% | 9.80% | 71.23% | 1.80% |
+| Per-script, 626 epochs (equal updates) | 14,398 | 32.94% | 26.40% | 56.78% | 6.40% |
 | **Unified, 15 epochs** | 14,400 | **24.56%** | **33.70%** | **50.90%** | **9.75%** |
-
-The 150-epoch run was added because 15 epochs on 3,000 images is too few updates to learn the task at all.
 
 ### Findings
 
-- **The unified model is better on every script**, on both seen and unseen fonts.
-- **Part of this may come from more training.** With equal epochs, the unified model gets 17,565 updates and each per-script model gets 3,510. This experiment does not separate the benefit of sharing scripts from the benefit of more updates.
-- **Unseen fonts remain much harder** for both kinds of model. Bengali is the hardest (32.10% CER, unified).
+- **With full data, the unified model's advantage came from more training.** At equal epochs it is better on every script. At equal updates the per-script models are better on seen fonts for all five scripts (average CER 0.70% vs 2.05%).
+- **On unseen fonts the equal-updates result is mixed.** Per-script is better on Bengali, Telugu and Tamil, unified is better on Devanagari, and Gujarati is nearly tied (13.56% vs 13.23% CER). The average slightly favours per-script (17.28% vs 19.26%).
+- **The unified model is cheaper to train.** It needs one model and 10.5 minutes, against five models and 48.0 minutes for the 75-epoch per-script set. For about the same total training time (five per-script models at 15 epochs, 11.0 minutes), the unified model is much better.
+- **With only 3,000 Telugu images, the unified model still wins at equal updates**: 24.56% vs 32.94% CER on seen fonts and 50.90% vs 56.78% on the unseen font. More training explains part of the earlier gap, but not all of it. Both are far from the results with 30,000 Telugu images.
+- **Unseen fonts remain much harder** for every model. Bengali is the hardest (28.41% CER at best).
 - **The unified model rarely mixes up scripts.** On seen fonts, 6 of about 60,000 predicted characters were from the wrong script. On unseen fonts it was at most 0.54% of characters, except for Bengali: 7.98% of characters and 9.70% of words, almost all read as Devanagari.
-- **Other scripts help when Telugu data is scarce.** With 3,000 Telugu images the unified model halves the CER of the longer-trained Telugu-only model (24.56% vs 51.57%), though it again had more updates. It is still far from the 2.05% reached with 30,000 Telugu images.
 
 ### Cross-attention, one example per script
 
@@ -163,4 +164,4 @@ The 150-epoch run was added because 15 epochs on 3,000 images is too few updates
 
 Unified model, last decoder layer. In these five examples the main attention moves broadly left to right with the characters. There is also some attention on the blank area to the right of the word.
 
-Limits: synthetic images, random words, one seed, and one held-out font per script. The full notebook took about 37 minutes.
+Limits: synthetic images, random words, one seed, and one held-out font per script. Sections 1–19 of the notebook took about 37 minutes. Sections 20–21 (equal updates) were run afterwards in a separate session, using the saved weights of the earlier models, and took about 64 minutes.
