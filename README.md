@@ -97,3 +97,70 @@ The notebook downloads the fonts, generates the data, trains both models and sav
 - All images are synthetic. The model has not been tested on real handwriting or scans.
 - Each config was trained once with one seed.
 - The position init was chosen using config B only.
+
+## Multi-script extension
+
+[`multiscript_ocr.ipynb`](multiscript_ocr.ipynb) extends the project to five scripts: Devanagari, Bengali, Telugu, Tamil and Gujarati. It uses the column-patch model (config B) with the same training recipe, and compares:
+
+- **Per-script**: five separate models, each trained on 30,000 images of one script.
+- **Unified**: one model trained on all 150,000 images. It is not told which script an image is in.
+
+All models have 3,668,938 parameters, share one 202-token vocabulary and train for 15 epochs. Words are random syllables only, moved between scripts using the parallel layout of the Unicode blocks. Noto Sans and Noto Serif are used for training, and the matching Hind-family font is held out. Each test set has 2,000 images, and no test word appears in training.
+
+![Samples per script](images/ms_sample_grid.png)
+
+### Unified vs per-script
+
+CER (lower is better):
+
+| Script | Seen fonts: per-script | Seen fonts: unified | Unseen font: per-script | Unseen font: unified |
+|---|---|---|---|---|
+| Devanagari | 8.12% | **1.68%** | 32.99% | **10.59%** |
+| Bengali | 8.96% | **2.89%** | 46.88% | **32.10%** |
+| Telugu | 10.80% | **2.05%** | 37.78% | **25.12%** |
+| Tamil | 9.61% | **1.82%** | 26.07% | **15.26%** |
+| Gujarati | 6.97% | **1.82%** | 25.50% | **13.23%** |
+| Average | 8.89% | **2.05%** | 33.84% | **19.26%** |
+
+Word accuracy (higher is better):
+
+| Script | Seen fonts: per-script | Seen fonts: unified | Unseen font: per-script | Unseen font: unified |
+|---|---|---|---|---|
+| Devanagari | 73.90% | **94.80%** | 22.85% | **63.40%** |
+| Bengali | 72.55% | **90.50%** | 10.25% | **26.05%** |
+| Telugu | 61.45% | **89.85%** | 18.30% | **34.10%** |
+| Tamil | 73.30% | **94.85%** | 32.85% | **47.70%** |
+| Gujarati | 75.20% | **94.65%** | 30.20% | **50.95%** |
+| Average | 71.28% | **92.93%** | 22.89% | **44.44%** |
+
+Training took 2.0–2.6 minutes per per-script model (11.0 in total) and 10.5 minutes for the unified model.
+
+![CER by script](images/ms_cer_by_script.png)
+
+### Low-data experiment: 3,000 Telugu images
+
+Tested on Telugu. The unified model still sees the full 30,000 images of the other four scripts.
+
+| Model | Updates | Seen CER | Seen word acc | Unseen CER | Unseen word acc |
+|---|---|---|---|---|---|
+| Per-script, 15 epochs | 345 | 92.30% | 0.00% | 94.15% | 0.00% |
+| Per-script, 150 epochs | 3,450 | 51.57% | 9.80% | 71.23% | 1.80% |
+| **Unified, 15 epochs** | 14,400 | **24.56%** | **33.70%** | **50.90%** | **9.75%** |
+
+The 150-epoch run was added because 15 epochs on 3,000 images is too few updates to learn the task at all.
+
+### Findings
+
+- **The unified model is better on every script**, on both seen and unseen fonts.
+- **Part of this may come from more training.** With equal epochs, the unified model gets 17,565 updates and each per-script model gets 3,510. This experiment does not separate the benefit of sharing scripts from the benefit of more updates.
+- **Unseen fonts remain much harder** for both kinds of model. Bengali is the hardest (32.10% CER, unified).
+- **The unified model rarely mixes up scripts.** On seen fonts, 6 of about 60,000 predicted characters were from the wrong script. On unseen fonts it was at most 0.54% of characters, except for Bengali: 7.98% of characters and 9.70% of words, almost all read as Devanagari.
+- **Other scripts help when Telugu data is scarce.** With 3,000 Telugu images the unified model halves the CER of the longer-trained Telugu-only model (24.56% vs 51.57%), though it again had more updates. It is still far from the 2.05% reached with 30,000 Telugu images.
+
+### Cross-attention, one example per script
+
+![Cross-attention per script](images/ms_cross_attention.png)
+
+Unified model, last decoder layer. In these five examples the main attention moves broadly left to right with the characters. There is also some attention on the blank area to the right of the word.
+
+Limits: synthetic images, random words, one seed, and one held-out font per script. The full notebook took about 37 minutes.
